@@ -1,0 +1,8 @@
+gcp:
+  bucket: my-gcp-bucket
+  path: gcp_cicd_dev
+
+modules:
+  - etl
+  - analytics
+  - ingestion
