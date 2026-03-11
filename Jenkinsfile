@@ -1,24 +1,14 @@
 pipeline {
     agent any
 
+    environment {
+        PATH = "/Users/Athithyaraagul/google-cloud-sdk/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    }
+
     parameters {
-        choice(
-            name: 'MODULE',
-            choices: ['etl','analytics','ingestion'],
-            description: 'Select module'
-        )
-
-        string(
-            name: 'GCS_BUCKET',
-            defaultValue: 'my-bucket',
-            description: 'GCS bucket'
-        )
-
-        string(
-            name: 'PROJECT_ID',
-            defaultValue: 'my-project',
-            description: 'GCP Project'
-        )
+        choice(name: 'MODULE', choices: ['etl','analytics','ingestion'], description: 'Select module')
+        string(name: 'GCS_BUCKET', defaultValue: 'my-bucket', description: 'GCS bucket')
+        string(name: 'PROJECT_ID', defaultValue: 'my-project', description: 'GCP Project')
     }
 
     stages {
@@ -38,6 +28,7 @@ pipeline {
                     sh '''
                     gcloud auth activate-service-account --key-file=$SA_KEY
                     gcloud config set project ${PROJECT_ID}
+                    gcloud auth list
                     '''
                 }
             }
@@ -48,13 +39,6 @@ pipeline {
                 sh '''
                 SRC="modules/${MODULE}/scripts"
                 DEST="gs://${GCS_BUCKET}/pyspark_modules/${MODULE}/"
-
-                echo "Uploading ${SRC} → ${DEST}"
-
-                if [ ! -d "$SRC" ]; then
-                    echo "Module directory missing"
-                    exit 1
-                fi
 
                 gsutil -m cp -r ${SRC}/* ${DEST}
                 '''
