@@ -13,13 +13,22 @@ pipeline {
             defaultValue: 'my-bucket',
             description: 'GCS bucket'
         )
+
+        string(
+            name: 'PROJECT_ID',
+            defaultValue: 'my-project',
+            description: 'GCP Project'
+        )
     }
 
     stages {
 
-        stage('Checkout') {
+        stage('Verify Workspace') {
             steps {
-                git url: 'https://github.com/<your-org>/my-pyspark-ci.git'
+                sh '''
+                echo "Workspace contents:"
+                ls -R
+                '''
             }
         }
 
@@ -28,6 +37,7 @@ pipeline {
                 withCredentials([file(credentialsId: 'gcp-sa', variable: 'SA_KEY')]) {
                     sh '''
                     gcloud auth activate-service-account --key-file=$SA_KEY
+                    gcloud config set project ${PROJECT_ID}
                     '''
                 }
             }
@@ -41,10 +51,14 @@ pipeline {
 
                 echo "Uploading ${SRC} → ${DEST}"
 
+                if [ ! -d "$SRC" ]; then
+                    echo "Module directory missing"
+                    exit 1
+                fi
+
                 gsutil -m cp -r ${SRC}/* ${DEST}
                 '''
             }
         }
-
     }
 }
